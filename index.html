@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameApex — Официальный портал</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --card: #14161d;
+    --border: #262a36;
+    --accent: #ff4500;
+    --accent-hover: #ff6229;
+    --free: #10b981;
+    --paid: #f59e0b;
+    --staff: #3b82f6;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    background: linear-gradient(135deg, #1a0905 0%, #0b0c10 60%, #1f0a00 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand { display: flex; flex-direction: column; }
+  .logo { font-size: 2rem; font-weight: 900; letter-spacing: 2px; color: #fff; text-transform: uppercase; line-height: 1; }
+  .logo span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+  /* Кнопки + и - справа сверху (только для персонала ?personal=32) */
+  .staff-controls { display: none; gap: 10px; align-items: center; }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: none;
+    font-size: 1.6rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.15s;
+  }
+  .btn-plus { background: var(--free); color: #052e16; }
+  .btn-plus:hover { filter: brightness(1.1); transform: scale(1.05); }
+  .btn-minus { background: #ef4444; color: #fff; }
+  .btn-minus:hover { filter: brightness(1.1); transform: scale(1.05); }
+  .btn-minus.active { outline: 3px solid #fff; }
+
+  .container { max-width: 1160px; width: 100%; margin: 0 auto; padding: 24px 16px; flex: 1; }
+
+  /* Фильтры */
+  .filters { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+  .filter-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .filter-btn.active { border-color: var(--accent); color: #fff; background: rgba(255, 69, 0, 0.18); }
+
+  /* Надпись Пусто */
+  .empty-state {
+    display: none;
+    text-align: center;
+    padding: 100px 20px;
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: #4b5563;
+    letter-spacing: 1px;
+  }
+
+  /* Сетка строгих квадратных карточек */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 20px;
+  }
+  .square-card {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.18s, border-color 0.18s;
+  }
+  .square-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+
+  .card-photo {
+    width: 100%;
+    height: 46%;
+    object-fit: cover;
+    background: #1b1f2a;
+    border-bottom: 1px solid var(--border);
+    display: block;
+  }
+  .card-no-photo {
+    width: 100%;
+    height: 46%;
+    background: linear-gradient(135deg, #1b1e28, #12141c);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4b5563;
+    font-weight: 800;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+  }
+
+  .card-badges {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .cat-tag {
+    background: rgba(11, 12, 16, 0.85);
+    backdrop-filter: blur(4px);
+    color: #e5e7eb;
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .badge-free { background: rgba(16, 185, 129, 0.92); color: #052e16; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; font-weight: 900; }
+  .badge-paid { background: rgba(245, 158, 11, 0.95); color: #1c1917; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; font-weight: 900; }
+  .badge-vip { background: rgba(59, 130, 246, 0.95); color: #fff; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; font-weight: 900; }
+
+  .card-body {
+    position: relative;
+    flex: 1;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .card-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-text-preview {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Затемнение текста снизу и плашка «Читать дальше» поверх текста */
+  .read-more-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 62%;
+    background: linear-gradient(to bottom, rgba(20, 22, 29, 0) 0%, rgba(20, 22, 29, 0.92) 48%, rgba(20, 22, 29, 1) 100%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 12px;
+  }
+  .read-more-pill {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 7px 16px;
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(255, 69, 0, 0.4);
+  }
+
+  /* Кнопка удаления на карточке в режиме - */
+  .card-del-btn {
+    display: none;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 15;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #ef4444;
+    color: #fff;
+    border: 2px solid #fff;
+    font-size: 1.3rem;
+    font-weight: 900;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+  }
+  body.delete-mode .card-del-btn { display: flex; }
+
+  /* Полноэкранная страница просмотра поста */
+  .fullpage-post {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 200;
+    overflow-y: auto;
+    padding: 24px 16px 60px;
+  }
+  .fullpage-inner {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .fullpage-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    background: #101218;
+    border-bottom: 1px solid var(--border);
+  }
+  .back-btn {
+    background: #1f2430;
+    color: #fff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .back-btn:hover { background: var(--accent); }
+  .fullpage-img {
+    width: 100%;
+    max-height: 440px;
+    object-fit: contain;
+    background: #090a0e;
+    display: block;
+    border-bottom: 1px solid var(--border);
+  }
+  .fullpage-content { padding: 24px; }
+  .fullpage-meta { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .fullpage-title { font-size: 1.7rem; font-weight: 900; color: #fff; margin-bottom: 16px; line-height: 1.25; }
+  .fullpage-desc { font-size: 1.02rem; color: #d1d5db; line-height: 1.65; white-space: pre-wrap; margin-bottom: 26px; }
+  .fullpage-action {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    display: block;
+    text-decoration: none;
+  }
+  .act-free { background: var(--free); color: #052e16; }
+  .act-paid { background: var(--paid); color: #1c1917; }
+  .act-vip { background: var(--staff); color: #fff; }
+
+  /* Модальные окна (Добавление поста и Оплата картой) */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #141720;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 12px;
+    max-width: 460px;
+    width: 100%;
+    padding: 22px;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .close-modal { background: transparent; color: var(--muted); border: none; font-size: 1.4rem; cursor: pointer; }
+  .field-group { margin-bottom: 12px; }
+  .field-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%;
+    background: #0d0f14;
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  .submit-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .submit-btn:hover { background: var(--accent-hover); }
+
+  footer {
+    text-align: center;
+    color: #6b7280;
+    padding: 22px 16px;
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  .staff-link { color: #374151; cursor: pointer; margin-left: 8px; }
+  .staff-link:hover { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">GAME<span>APEX</span></div>
+    <div class="subtitle">Официальный портал релизов</div>
+  </div>
+  <!-- Только кнопки + и - в режиме персонала -->
+  <div class="staff-controls" id="staffControls">
+    <button class="icon-btn btn-plus" onclick="openAddModal()" title="Добавить пост">+</button>
+    <button class="icon-btn btn-minus" id="minusToggleBtn" onclick="toggleDeleteMode()" title="Удалить пост">−</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all', this)">Все</button>
+    <button class="filter-btn" onclick="setFilter('free', this)">Бесплатные</button>
+    <button class="filter-btn" onclick="setFilter('paid', this)">Платные</button>
+  </div>
+
+  <div class="empty-state" id="emptyState">Пусто</div>
+  <div class="grid" id="postsGrid"></div>
+</div>
+
+<!-- Полноэкранный просмотр поста при нажатии «Читать дальше» -->
+<div class="fullpage-post" id="fullpagePost">
+  <div class="fullpage-inner">
+    <div class="fullpage-topbar">
+      <button class="back-btn" onclick="closeFullPost()">← Назад ко всем релизам</button>
+      <span id="fpCategory" class="cat-tag">Категория</span>
+    </div>
+    <img id="fpImage" class="fullpage-img" src="" alt="" style="display:none;">
+    <div class="fullpage-content">
+      <div class="fullpage-meta" id="fpBadgeWrap"></div>
+      <h1 class="fullpage-title" id="fpTitle"></h1>
+      <div class="fullpage-desc" id="fpDesc"></div>
+      <div id="fpActionWrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Окно создания поста (+) -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Новый релиз</h3>
+      <button class="close-modal" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <label>Название</label>
+      <input type="text" id="postTitle" placeholder="Введите название">
+    </div>
+    <div class="field-group">
+      <label>Категория</label>
+      <select id="postCategory">
+        <option value="Чит-таблица (.CT)">Чит-таблица (.CT)</option>
+        <option value="Мод / Сборка">Мод / Сборка</option>
+        <option value=".EXE Софт">.EXE Софт</option>
+        <option value="Игра GameApex">Игра GameApex</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label>Цена в ₽ (если не указывать — будет Бесплатно)</label>
+      <input type="number" id="postPrice" min="0" placeholder="Оставьте пустым для бесплатного">
+    </div>
+    <div class="field-group">
+      <label>Фото / скриншот (показывается в квадрате и на странице)</label>
+      <input type="file" id="postPhoto" accept="image/*">
+    </div>
+    <div class="field-group">
+      <label>Файл для скачивания с сайта</label>
+      <input type="file" id="postFile">
+    </div>
+    <div class="field-group">
+      <label>Полное описание</label>
+      <textarea id="postDesc" placeholder="Напишите подробное описание..."></textarea>
+    </div>
+    <button class="submit-btn" id="publishBtn" onclick="createPost()">Опубликовать</button>
+  </div>
+</div>
+
+<!-- Окно оплаты банковской картой -->
+<div class="modal-backdrop" id="payModal">
+  <div class="modal-card" style="border-top-color: var(--paid);">
+    <div class="modal-header">
+      <h3>💳 Оплата картой</h3>
+      <button class="close-modal" onclick="closePayModal()">✕</button>
+    </div>
+    <div style="background:#0d0f14; padding:12px; border-radius:8px; margin-bottom:14px; border:1px solid var(--border);">
+      <div id="payItemTitle" style="color:var(--muted); font-size:0.9rem;"></div>
+      <strong id="payItemPrice" style="color:var(--paid); font-size:1.25rem; display:block; margin-top:4px;"></strong>
+    </div>
+    <div class="field-group">
+      <label>Номер карты</label>
+      <input type="text" id="cardNumber" maxlength="19" placeholder="2200 7000 0000 0000" oninput="formatCard(this)">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+      <div>
+        <label style="display:block; font-size:0.82rem; color:var(--muted); margin-bottom:5px;">Срок (ММ/ГГ)</label>
+        <input type="text" id="cardExp" maxlength="5" placeholder="12/28" oninput="formatExp(this)">
+      </div>
+      <div>
+        <label style="display:block; font-size:0.82rem; color:var(--muted); margin-bottom:5px;">CVC</label>
+        <input type="password" id="cardCvc" maxlength="3" placeholder="•••">
+      </div>
+    </div>
+    <button class="submit-btn" style="background:var(--paid); color:#1c1917;" id="confirmPayBtn" onclick="processCardPayment()">Оплатить и скачать</button>
+    <div id="payStatus" style="margin-top:10px; text-align:center; font-weight:700; font-size:0.9rem;"></div>
+  </div>
+</div>
+
+<footer>
+  GameApex Studio <span class="staff-link" onclick="switchStaff()">[Персонал]</span>
+</footer>
+
+<script>
+  const STAFF_KEY = "32";
+  const params = new URLSearchParams(window.location.search);
+  const isStaff = params.get("personal") === STAFF_KEY;
+
+  let posts = JSON.parse(localStorage.getItem("gameapex_posts_v6")) || [];
+  let purchasedIds = JSON.parse(localStorage.getItem("gameapex_paid_v6")) || [];
+  let currentFilter = "all";
+  let deleteMode = false;
+  let activePayId = null;
+
+  /* IndexedDB для хранения файлов и фотографий прямо внутри сайта */
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open("GameApexStorageV6", 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains("assets")) {
+          db.createObjectStore("assets", { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveAsset(id, fileBlob, fileName, photoDataUrl) {
+    try {
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction("assets", "readwrite");
+        tx.objectStore("assets").put({ id, fileBlob, fileName, photoDataUrl });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function getAsset(id) {
+    try {
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction("assets", "readonly");
+        const req = tx.objectStore("assets").get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function removeAsset(id) {
+    try {
+      const db = await openDB();
+      const tx = db.transaction("assets", "readwrite");
+      tx.objectStore("assets").delete(id);
+    } catch (e) {}
+  }
+
+  function readAsDataURL(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve("");
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (isStaff) {
+    document.getElementById("staffControls").style.display = "flex";
+  }
+
+  function switchStaff() {
+    if (isStaff) {
+      window.location.href = window.location.pathname;
+    } else {
+      const code = prompt("Код доступа:");
+      if (code === STAFF_KEY) {
+        window.location.href = window.location.pathname + "?personal=" + STAFF_KEY;
+      }
+    }
+  }
+
+  function openAddModal() {
+    document.getElementById("addModal").style.display = "flex";
+  }
+  function closeAddModal() {
+    document.getElementById("addModal").style.display = "none";
+  }
+
+  function toggleDeleteMode() {
+    deleteMode = !deleteMode;
+    document.body.classList.toggle("delete-mode", deleteMode);
+    document.getElementById("minusToggleBtn").classList.toggle("active", deleteMode);
+  }
+
+  async function createPost() {
+    const title = document.getElementById("postTitle").value.trim();
+    const category = document.getElementById("postCategory").value;
+    const rawPrice = document.getElementById("postPrice").value.trim();
+    const desc = document.getElementById("postDesc").value.trim();
+    const photoInput = document.getElementById("postPhoto");
+    const fileInput = document.getElementById("postFile");
+
+    if (!title || !desc) {
+      alert("Заполните название и описание!");
+      return;
+    }
+
+    const btn = document.getElementById("publishBtn");
+    btn.disabled = true;
+    btn.textContent = "Сохранение...";
+
+    const id = Date.now();
+    const priceNum = Number(rawPrice);
+    const price = (rawPrice !== "" && priceNum > 0) ? String(priceNum) : "";
+
+    const photoFile = photoInput.files[0] || null;
+    const targetFile = fileInput.files[0] || null;
+    const photoDataUrl = await readAsDataURL(photoFile);
+
+    await saveAsset(id, targetFile, targetFile ? targetFile.name : "", photoDataUrl);
+
+    posts.unshift({
+      id,
+      title,
+      category,
+      price,
+      desc,
+      hasPhoto: Boolean(photoDataUrl),
+      fileName: targetFile ? targetFile.name : ""
+    });
+
+    localStorage.setItem("gameapex_posts_v6", JSON.stringify(posts));
+
+    document.getElementById("postTitle").value = "";
+    document.getElementById("postPrice").value = "";
+    document.getElementById("postDesc").value = "";
+    photoInput.value = "";
+    fileInput.value = "";
+    btn.disabled = false;
+    btn.textContent = "Опубликовать";
+
+    closeAddModal();
+    renderGrid();
+  }
+
+  async function deletePost(e, id) {
+    e.stopPropagation();
+    posts = posts.filter(p => p.id !== id);
+    localStorage.setItem("gameapex_posts_v6", JSON.stringify(posts));
+    await removeAsset(id);
+    renderGrid();
+  }
+
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderGrid();
+  }
+
+  async function renderGrid() {
+    const grid = document.getElementById("postsGrid");
+    const empty = document.getElementById("emptyState");
+    grid.innerHTML = "";
+
+    const filtered = posts.filter(p => {
+      const isPaid = p.price !== "" && Number(p.price) > 0;
+      if (currentFilter === "free") return !isPaid;
+      if (currentFilter === "paid") return isPaid;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    for (const p of filtered) {
+      const isPaid = p.price !== "" && Number(p.price) > 0;
+      let badge = `<span class="badge-free">БЕСПЛАТНО</span>`;
+      if (isPaid) {
+        badge = isStaff
+          ? `<span class="badge-vip">БЕСПЛАТНО (Персонал)</span>`
+          : `<span class="badge-paid">${p.price} ₽</span>`;
+      }
+
+      let photoHtml = `<div class="card-no-photo">GAMEAPEX</div>`;
+      if (p.hasPhoto) {
+        const asset = await getAsset(p.id);
+        if (asset && asset.photoDataUrl) {
+          photoHtml = `<img class="card-photo" src="${asset.photoDataUrl}" alt="">`;
+        }
+      }
+
+      const card = document.createElement("div");
+      card.className = "square-card";
+      card.onclick = () => openFullPost(p.id);
+      card.innerHTML = `
+        <button class="card-del-btn" onclick="deletePost(event, ${p.id})">−</button>
+        <div class="card-badges">
+          <span class="cat-tag">${p.category}</span>
+          ${badge}
+        </div>
+        ${photoHtml}
+        <div class="card-body">
+          <div class="card-title">${p.title}</div>
+          <div class="card-text-preview">${p.desc}</div>
+          <div class="read-more-overlay">
+            <span class="read-more-pill">Читать дальше</span>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    }
+  }
+
+  /* Открытие полной страницы поста */
+  async function openFullPost(id) {
+    const p = posts.find(item => item.id === id);
+    if (!p) return;
+
+    const asset = await getAsset(id);
+    const fpImg = document.getElementById("fpImage");
+    if (asset && asset.photoDataUrl) {
+      fpImg.src = asset.photoDataUrl;
+      fpImg.style.display = "block";
+    } else {
+      fpImg.style.display = "none";
+    }
+
+    document.getElementById("fpCategory").textContent = p.category;
+    document.getElementById("fpTitle").textContent = p.title;
+    document.getElementById("fpDesc").textContent = p.desc;
+
+    const isPaid = p.price !== "" && Number(p.price) > 0;
+    const isBought = purchasedIds.includes(p.id);
+
+    let badgeHtml = `<span class="badge-free">БЕСПЛАТНО</span>`;
+    let btnHtml = `<button class="fullpage-action act-free" onclick="downloadPostFile(${p.id})">⬇ Скачать с сайта</button>`;
+
+    if (isPaid) {
+      if (isStaff) {
+        badgeHtml = `<span class="badge-vip">БЕСПЛАТНО ДЛЯ ПЕРСОНАЛА (Цена для всех: ${p.price} ₽)</span>`;
+        btnHtml = `<button class="fullpage-action act-vip" onclick="downloadPostFile(${p.id})">⬇ Скачать бесплатно (Персонал)</button>`;
+      } else if (isBought) {
+        badgeHtml = `<span class="badge-free">ОПЛАЧЕНО ✓</span>`;
+        btnHtml = `<button class="fullpage-action act-free" onclick="downloadPostFile(${p.id})">⬇ Скачать файл</button>`;
+      } else {
+        badgeHtml = `<span class="badge-paid">ЦЕНА: ${p.price} ₽</span>`;
+        btnHtml = `<button class="fullpage-action act-paid" onclick="openPayModal(${p.id})">💳 Купить за ${p.price} ₽</button>`;
+      }
+    }
+
+    document.getElementById("fpBadgeWrap").innerHTML = badgeHtml;
+    document.getElementById("fpActionWrap").innerHTML = btnHtml;
+    document.getElementById("fullpagePost").style.display = "block";
+  }
+
+  function closeFullPost() {
+    document.getElementById("fullpagePost").style.display = "none";
+  }
+
+  async function downloadPostFile(id) {
+    const asset = await getAsset(id);
+    if (!asset || !asset.fileBlob) {
+      alert("Файл для скачивания не был прикреплён к этому посту.");
+      return;
+    }
+    const url = URL.createObjectURL(asset.fileBlob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = asset.fileName || "gameapex_release.zip";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  /* Оплата картой */
+  function openPayModal(id) {
+    const p = posts.find(item => item.id === id);
+    if (!p) return;
+    activePayId = id;
+    document.getElementById("payItemTitle").textContent = p.title;
+    document.getElementById("payItemPrice").textContent = p.price + " ₽";
+    document.getElementById("payStatus").textContent = "";
+    document.getElementById("confirmPayBtn").disabled = false;
+    document.getElementById("payModal").style.display = "flex";
+  }
+
+  function closePayModal() {
+    document.getElementById("payModal").style.display = "none";
+  }
+
+  function formatCard(el) {
+    let v = el.value.replace(/\D/g, "").substring(0, 16);
+    el.value = v.replace(/(.{4})/g, "$1 ").trim();
+  }
+
+  function formatExp(el) {
+    let v = el.value.replace(/\D/g, "").substring(0, 4);
+    el.value = v.length >= 3 ? v.substring(0, 2) + "/" + v.substring(2) : v;
+  }
+
+  function processCardPayment() {
+    const num = document.getElementById("cardNumber").value.replace(/\s/g, "");
+    const exp = document.getElementById("cardExp").value.trim();
+    const cvc = document.getElementById("cardCvc").value.trim();
+    const st = document.getElementById("payStatus");
+
+    if (num.length < 16 || exp.length < 5 || cvc.length < 3) {
+      st.style.color = "#ef4444";
+      st.textContent = "Проверьте данные карты!";
+      return;
+    }
+
+    const btn = document.getElementById("confirmPayBtn");
+    btn.disabled = true;
+    st.style.color = "#f59e0b";
+    st.textContent = "Проверка платежа...";
+
+    setTimeout(() => {
+      st.style.color = "#10b981";
+      st.textContent = "Оплачено! Начинаем загрузку...";
+      if (activePayId && !purchasedIds.includes(activePayId)) {
+        purchasedIds.push(activePayId);
+        localStorage.setItem("gameapex_paid_v6", JSON.stringify(purchasedIds));
+      }
+      const paidId = activePayId;
+      setTimeout(() => {
+        closePayModal();
+        openFullPost(paidId);
+        downloadPostFile(paidId);
+      }, 900);
+    }, 1000);
+  }
+
+  renderGrid();
+</script>
+</body>
+</html>
